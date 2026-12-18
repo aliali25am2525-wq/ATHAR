@@ -23,18 +23,8 @@ jobs:
 
       - name: Inspect scene & main script
         run: |
-          echo "=== PROJ_DIR: $PROJ_DIR ==="
-          ls -la "$PROJ_DIR" "$PROJ_DIR/scenes" "$PROJ_DIR/scripts" 2>/dev/null || true
-          echo "=== project.godot (main_scene / rendering) ==="
-          grep -nE "main_scene|renderer|viewport" "$PROJ_DIR/project.godot" || true
-          echo "=== scenes/main.tscn ==="
-          head -n 80 "$PROJ_DIR/scenes/main.tscn" 2>/dev/null || true
-          echo "=== scripts/main.gd ==="
-          head -n 100 "$PROJ_DIR/scripts/main.gd" 2>/dev/null || true
-          echo "=== chapter_01.tscn ==="
-          head -n 80 "$PROJ_DIR/scenes/world/chapter_01.tscn" 2>/dev/null || true
-          echo "=== player.tscn ==="
-          head -n 80 "$PROJ_DIR/scenes/player.tscn" 2>/dev/null || true
+          echo "=== chapter_01.gd ==="
+          head -n 120 "$PROJ_DIR/scripts/world/chapter_01.gd" 2>/dev/null || true
           echo "=== hud.tscn ==="
           grep -nE "ColorRect|CanvasModulate|ShaderMaterial|visible|modulate" "$PROJ_DIR/scenes/ui/hud.tscn" 2>/dev/null || true
 
