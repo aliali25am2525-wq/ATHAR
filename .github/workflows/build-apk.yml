@@ -21,12 +21,51 @@ jobs:
           PROJ=$(dirname "$(find proj -name project.godot | head -1)")
           echo "PROJ_DIR=$PROJ" >> $GITHUB_ENV
 
-      - name: Inspect scene & main script
+      - name: Patch lighting for debug test
         run: |
-          echo "=== chapter_01.gd ==="
-          head -n 120 "$PROJ_DIR/scripts/world/chapter_01.gd" 2>/dev/null || true
-          echo "=== hud.tscn ==="
-          grep -nE "ColorRect|CanvasModulate|ShaderMaterial|visible|modulate" "$PROJ_DIR/scenes/ui/hud.tscn" 2>/dev/null || true
+          python3 - <<'PY'
+          import os, re
+          path = os.path.join(os.environ["PROJ_DIR"], "scripts/world/chapter_01.gd")
+          with open(path, "r", encoding="utf-8") as f:
+              src = f.read()
+
+          replacement = '''func _create_world_lighting() -> void:
+          \tvar settings := AtharSave.get_settings()
+          \tvar environment := WorldEnvironment.new()
+          \tvar env := Environment.new()
+          \tvar quality := clampi(int(settings.get("graphics_quality", 2)), 0, 3)
+
+          \tenv.background_mode = Environment.BG_COLOR
+          \tenv.background_color = Color("162433")
+
+          \tenv.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+          \tenv.ambient_light_color = Color("7d9bb3")
+          \tenv.ambient_light_energy = 1.15
+
+          \tenv.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+          \tenv.tonemap_exposure = 1.25
+          \tenv.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+
+          \tenv.fog_enabled = false
+          \tenvironment.environment = env
+          \tadd_child(environment)
+
+          \tvar sun := DirectionalLight3D.new()
+          \tsun.name = "DebugMoonLight"
+          \tsun.light_color = Color("b8d0e8")
+          \tsun.light_energy = 1.4
+          \tsun.shadow_enabled = false
+          \tsun.rotation_degrees = Vector3(-42.0, 28.0, 0.0)
+          \tadd_child(sun)
+          '''
+
+          pattern = re.compile(r"func _create_world_lighting\(\) -> void:\n.*?(?=\n(?:func |class_name |const |var |@|\Z))", re.S)
+          new_src, count = pattern.subn(replacement.rstrip() + "\n", src, count=1)
+          print("Patched _create_world_lighting count:", count)
+          assert count == 1, "Could not find _create_world_lighting"
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(new_src)
+          PY
 
       - name: Setup Java & Android SDK
         uses: actions/setup-java@v4
